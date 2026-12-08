@@ -7,27 +7,29 @@
   <meta name="description" content="Explore international study destinations, graduate programs, scholarships and application plans.">
   <title>Globe-ESF · Global Study Explorer</title>
   <link rel="stylesheet" href="/style.css">
+  <script defer src="/vendor/d3-array.js"></script>
+  <script defer src="/vendor/d3-geo.js"></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <div class="layout">
     <aside class="sidebar">
-      <a href="#explore" class="brand"><span data-icon="globe"></span><span>Globe<span class="brand-separator">/</span>ESF<small>Study abroad</small></span></a>
+      <a href="#feed" class="brand"><span data-icon="globe"></span><span>Globe<span class="brand-separator">/</span>ESF<small>Study abroad</small></span></a>
       <nav aria-label="Workspace">
+        <a href="#feed" data-nav="feed"><span data-icon="updates"></span>Study Feed</a>
         <a href="#explore" data-nav="explore"><span data-icon="compass"></span>Explore</a>
         <a href="#programs" data-nav="programs"><span data-icon="cap"></span>Programs</a>
         <a href="#funding" data-nav="funding"><span data-icon="award"></span>Funding</a>
-        <a href="#updates" data-nav="updates"><span data-icon="updates"></span>Updates</a>
         <a href="#saved" data-nav="saved"><span data-icon="bookmark"></span>My shortlist</a>
       </nav>
       <button class="side-assistant" type="button" data-chat><span data-icon="spark"></span>Study Assistant</button>
     </aside>
     <div class="shell">
       <header class="top">
-        <a href="#explore" class="brand mobile-brand"><span data-icon="globe"></span>Globe<span class="brand-separator">/</span>ESF</a>
+        <a href="#feed" class="brand mobile-brand"><span data-icon="globe"></span>Globe<span class="brand-separator">/</span>ESF</a>
         <form id="global-search" role="search"><span data-icon="search"></span><label class="sr" for="query">Search countries or programs</label><input id="query" type="search" placeholder="Search countries or programs" maxlength="120"><button type="submit">Search</button></form>
-        <button type="button" class="button light" data-chat><span data-icon="spark"></span><span>Ask assistant</span></button>
+        <button type="button" class="button light" data-chat aria-label="Ask Study Assistant"><span data-icon="spark"></span><span>Ask assistant</span></button>
       </header>
       <main id="main" tabindex="-1"><div class="empty">Loading destinations…</div></main>
       <footer>Globe-ESF <span>·</span> Data linked to original sources <span>·</span> Map outlines from <a href="https://www.naturalearthdata.com/">Natural Earth</a></footer>

@@ -2,12 +2,18 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo';
-import { feature } from 'topojson-client';
+import { feature, mesh } from 'topojson-client';
 import Parser from 'rss-parser';
 import { countries, programs, funding } from './catalog.mjs';
 
 const require = createRequire(import.meta.url);
 const atlas = require('world-atlas/countries-110m.json');
+const geography = feature(atlas, atlas.objects.countries).features;
+const globeMap = JSON.stringify({
+  land: feature(atlas, atlas.objects.land),
+  borders: mesh(atlas, atlas.objects.countries, (a,b) => a !== b),
+  destinations: geography.filter(shape => countries.some(country => country.iso === shape.id))
+});
 const projection = geoNaturalEarth1().scale(161).translate([480, 247]);
 const path = geoPath(projection).digits(1);
 const map = {
@@ -98,6 +104,12 @@ function assistant(message, code) {
 }
 
 const staticTypes = new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/icons.js',['icons.js','text/javascript']],['/style.css',['style.css','text/css']]]);
+staticTypes.set('/globe.js', ['globe.js', 'text/javascript']);
+const vendor = new Map(['d3-array','d3-geo'].map(name => {
+  const packagePath = require.resolve(name);
+  const root = packagePath.split(/\/(?:src|dist)\//, 1)[0];
+  return ['/vendor/' + name + '.js', root + '/dist/' + name + '.min.js'];
+}));
 const send = (response, body, status=200) => {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(body));
@@ -156,6 +168,15 @@ const server = createServer({ requestTimeout:15_000, headersTimeout:10_000 }, as
     if (url.pathname === '/healthz') return send(response,{status:'ok'});
     if (url.pathname === '/api/catalog') return send(response,{...catalog,model});
     if (url.pathname === '/api/map') return send(response,map);
+    if (url.pathname === '/api/globe') {
+      response.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=86400'});
+      return response.end(globeMap);
+    }
+    if (vendor.has(url.pathname)) {
+      const script = await readFile(vendor.get(url.pathname));
+      response.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=86400'});
+      return response.end(script);
+    }
     if (url.pathname === '/api/feed') {
       const items = [...cache.values()].flatMap(s => s.posts).sort((a,b)=>b.date.localeCompare(a.date));
       return send(response,{ items:[...new Map(items.map(item=>[item.url,item])).values()], sources:sources.map(source=>{

@@ -3,12 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check catalog.mjs && node --check public/app.js && node --check public/icons.js"
+    "check": "node --check server.mjs && node --check catalog.mjs && node --check public/app.js && node --check public/icons.js && node --check public/globe.js"
   },
   "dependencies": {
+    "d3-array": "3.2.5",
     "d3-geo": "3.1.1",
     "rss-parser": "3.13.0",
     "topojson-client": "3.1.0",

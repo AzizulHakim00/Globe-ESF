@@ -1,3 +1,4 @@
+import { mountGlobe } from './globe.js';
 import { icon } from './icons.js';
 
 const main = document.querySelector('main');
@@ -9,17 +10,23 @@ const normalize = text => text.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').
 const link = (url,label) => `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)} ↗</a>`;
 const heading = (title,detail) => `<header class="hero"><h1>${escape(title)}</h1><p>${escape(detail)}</p></header>`;
 const stages = ['Shortlisted','Preparing','Submitted','Decision received'];
-const fullView = [0,0,960,497];
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-const state = { page:'explore', country:'', region:'', query:'', field:'', compare:[], view:fullView, frame:0, feed:null, feedError:false };
+const state = { page:'feed', country:'', region:'', query:'', field:'', compare:[], feed:null, feedError:false, feedFilter:'', feedLimit:8 };
 let plans = {};
 let preferences = {};
+const savedNews = new Map();
 try {
   const stored = JSON.parse(localStorage.getItem('globe-esf-plans'));
   if (stored && typeof stored === 'object' && !Array.isArray(stored)) plans = stored;
   preferences = JSON.parse(localStorage.getItem('globe-esf-profile')) || {};
+  const articles = JSON.parse(localStorage.getItem('globe-esf-articles'));
+  if (Array.isArray(articles)) {
+    for (const article of articles) {
+      if (typeof article?.url==='string' && article.url.startsWith('https://') && typeof article.title==='string') savedNews.set(article.url,article);
+    }
+  }
 } catch {}
-let catalog, map, currentChat = '', pending = false, timer, searchTimer;
+let catalog, globe, globeRequest, feedRequest, currentChat = '', pending = false, timer, searchTimer;
 
 function notice(message) {
   toast.hidden = false;
@@ -43,51 +50,67 @@ const count = code => catalog.programs.filter(p => p.country === code).length;
 const countryOptions = (selected, label='All destinations') => `<option value="">${label}</option>` +
   catalog.countries.map(c=>`<option value="${c.code}" ${c.code===selected?'selected':''}>${escape(c.name)}</option>`).join('');
 
-function mapMarkup() {
-  const codes = new Map(catalog.countries.map(c=>[c.iso,c.code]));
-  return `<svg class="map-stage" viewBox="${state.view.join(' ')}" role="group" tabindex="0" aria-label="World map of study destinations. Use the arrow keys to pan.">
-    <path class="gridlines" d="${map.grid}"></path>
-    ${map.boundaries.map(b=>`<path class="geo${codes.has(b.id)?' available':''}" ${codes.has(b.id)?`data-geo="${codes.get(b.id)}"`:''} d="${b.path}"></path>`).join('')}
-    ${map.markers.map(m=>`<g role="button" tabindex="0" class="marker" data-map="${m.code}" aria-label="${escape(country(m.code).name)}" aria-pressed="false" transform="translate(${m.point.join(' ')})"><title>${escape(country(m.code).name)}</title><circle class="halo" r="4.6"/><circle r="5"/></g>`).join('')}
-  </svg>`;
+function globeMarkup(expanded) {
+  return `<section class="spatial-hero${expanded?' spatial-expanded':''}" aria-label="Interactive world globe">
+    <div class="spatial-copy">
+      <h1>${expanded?'Explore study destinations':'Find your next place to study'}</h1>
+      <p>${expanded?'Rotate the globe and choose a destination to see official guides and graduate programs.':'Compare programs, find scholarships, and follow university news around the world.'}</p>
+      ${expanded?'':`<a class="button dark" href="#explore">Explore destinations ${icon('arrow')}</a>`}
+      <div class="globe-selection"><label for="map-country" class="sr">Map destination</label><select id="map-country">${countryOptions(state.country,'Choose a destination')}</select>
+        <a id="selected-destination" href="#explore" hidden>Destination guide →</a></div>
+    </div>
+    <div class="globe-surface">
+      <canvas tabindex="0" aria-label="Rotatable 3D globe. Drag or use arrow keys to rotate. Select a highlighted country with the pointer or destination menu."></canvas>
+      <span class="globe-tooltip" aria-hidden="true" hidden></span>
+      <p class="globe-hint">Drag to rotate · Select a country</p>
+      <div class="globe-tools" aria-label="Globe controls">
+        <button type="button" data-globe="spin" aria-pressed="false">Play rotation</button>
+        <button type="button" data-globe="in" aria-label="Zoom in">+</button>
+        <button type="button" data-globe="out" aria-label="Zoom out">−</button>
+        <button type="button" data-globe="reset" aria-label="Reset globe">↺</button>
+      </div>
+    </div>
+  </section>`;
+}
+
+async function startGlobe() {
+  const host=main.querySelector('.spatial-hero');
+  if (!host) return;
+  try {
+    globeRequest ||= request('/api/globe').catch(error=>{globeRequest=null;throw error;});
+    const data=await globeRequest;
+    if (!host.isConnected) return;
+    globe=mountGlobe(host,data,catalog.countries,selectMap,state.country);
+    if(state.country)globe.select(state.country);
+  } catch {
+    if (!host.isConnected) return;
+    host.querySelector('.globe-hint').textContent='Globe unavailable. Choose a destination using the menu.';
+    for (const button of host.querySelectorAll('[data-globe]')) button.disabled = true;
+  }
 }
 
 function updateContext() {
   const panel = document.querySelector('.context');
-  if (!panel) return;
   const c = country(state.country);
+  const select = main.querySelector('#map-country');
+  if (select) select.value = c?.code || '';
+  const guide = main.querySelector('#selected-destination');
+  if (guide) {
+    guide.hidden = !c || state.page==='explore';
+    if (c) guide.href = '#explore?country='+c.code;
+  }
+  if (!panel) return;
   panel.querySelector('.context-info').innerHTML = c ? `
     <span class="code">${c.code}</span><small>${c.region} · ${c.currency}</small><h2>${escape(c.name)}</h2><p>${escape(c.note)}</p>
     <div class="context-links">${link(c.portal,'Official study guide')}${link(c.immigration,'Immigration authority')}</div>
     <div class="card-actions"><a class="button" href="#programs?country=${c.code}">Browse ${count(c.code)} ${count(c.code)===1?'listing':'listings'} ${icon('arrow')}</a><button type="button" class="button light" data-chat>Ask about ${escape(c.name)}</button></div>
   ` : '<span class="code">' + icon('pin') + '</span><h2>Choose a destination</h2><p>Select a map marker or use the country menu to see study guides and graduate program listings.</p>';
-  panel.querySelector('select').value = c?.code || '';
-  for (const element of main.querySelectorAll('[data-geo]')) element.classList.toggle('selected',element.dataset.geo===state.country);
-  for (const element of main.querySelectorAll('[data-map]')) element.setAttribute('aria-pressed',String(element.dataset.map===state.country));
-}
-
-function moveMap(next, animate=true) {
-  cancelAnimationFrame(state.frame);
-  const svg = main.querySelector('.map-stage');
-  if (!svg) return;
-  const from = state.view;
-  const start = performance.now();
-  function draw(now) {
-    if (!svg.isConnected) return;
-    const t = animate && motion.matches ? Math.min(1,(now-start)/330) : 1;
-    state.view = next.map((v,i)=>from[i]+(v-from[i])*(1-(1-t)**3));
-    svg.setAttribute('viewBox',state.view.join(' '));
-    if (t<1) state.frame=requestAnimationFrame(draw);
-  }
-  draw(start);
 }
 
 function selectMap(code) {
-  state.country = code;
+  state.country=code;
+  globe?.select(code);
   updateContext();
-  const point = map.markers.find(m=>m.code===code)?.point;
-  if (point) moveMap([Math.max(-25,Math.min(480,point[0]-237)),Math.max(-25,Math.min(260,point[1]-125)),475,246]);
-  else moveMap(fullView);
 }
 
 function destinationCards() {
@@ -106,11 +129,7 @@ function destinationCards() {
 }
 
 function explore() {
-  state.view = fullView;
-  main.innerHTML = heading('Explore study destinations','Compare countries, find graduate programs, and plan your next application from official sources.') +
-    `<div class="map-layout"><section class="map-card"><div class="map-head"><h2>World study map</h2><div class="map-control"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="reset" aria-label="Reset map">⌂</button></div></div>
-      ${mapMarkup()}<p class="map-foot">${catalog.countries.length} destinations with study guides</p></section>
-      <section class="context"><div class="context-info"></div><label for="map-country" class="sr">Map destination</label><select id="map-country">${countryOptions(state.country,'Select a destination')}</select></section></div>
+  main.innerHTML = globeMarkup(true) + `<section class="context destination-context" aria-live="polite"><div class="context-info"></div></section>
       <section><div class="section-head"><h2>Destinations</h2><a href="#programs">Browse all programs →</a></div>
       <div class="regions" aria-label="Filter destinations by region">${['',...new Set(catalog.countries.map(c=>c.region))].map(name=>`<button class="chip" data-region="${escape(name)}" aria-pressed="${state.region===name}">${escape(name||'All regions')}</button>`).join('')}</div>
       <div id="compare" class="compare-sheet" hidden></div><div class="card-grid" id="destinations"></div></section>`;
@@ -154,28 +173,96 @@ function listPage() {
   results();
 }
 
+const feedDate = new Intl.DateTimeFormat('en',{month:'short',day:'numeric',year:'numeric'});
+function publisherStatus(source) {
+  return source.lastSuccess ? (source.checked===source.lastSuccess?'Receiving updates':'Using last results') :
+    source.checked?'Temporarily unavailable':'Checking source';
+}
+function feedCard(item,index) {
+  const name=country(item.country)?.name || 'University';
+  const initials=item.source.split(' ')[0];
+  return `<article class="feed-story">
+      <header><div class="publisher-logo publisher-${escape(item.country.toLowerCase())}">${escape(initials)}</div>
+        <div><strong>${escape(item.source)}</strong><p>${escape(name)} · <time datetime="${escape(item.date)}">${escape(feedDate.format(new Date(item.date)))}</time></p></div>
+      </header>
+      <h3>${link(item.url,item.title)}</h3>
+      <div class="story-actions"><button type="button" data-save-news="${index}" aria-pressed="${savedNews.has(item.url)}">${icon('bookmark')}${savedNews.has(item.url)?'Saved':'Save article'}</button></div>
+    </article>`;
+}
+
+function feedPage() {
+  main.innerHTML = globeMarkup(false) + `<div class="study-layout">
+    <section class="study-timeline" aria-labelledby="feed-heading">
+      <div class="timeline-head"><h2 id="feed-heading">Study Feed</h2><button class="button light reload-feed" type="button" id="refresh-feed">Reload updates</button></div>
+      <div class="feed-filters" aria-label="Filter study feed"></div>
+      <p id="feed-status" class="sr" role="status"></p>
+      <div id="feed"></div>
+      <button class="button light more-feed" type="button" id="more-feed" hidden>Show more updates</button>
+    </section>
+    <aside class="feed-rail" aria-label="Study resources">
+      <section class="rail-card"><h2>Source monitor</h2><div id="feed-sources"><p>Checking publishers…</p></div></section>
+      <section class="rail-card rail-tools"><h2>Plan your application</h2>
+        <a href="#programs">${icon('cap')}<span>Find graduate programs</span>${icon('arrow')}</a>
+        <a href="#funding">${icon('award')}<span>Find scholarships</span>${icon('arrow')}</a>
+        <a href="#saved">${icon('bookmark')}<span>Open your shortlist</span>${icon('arrow')}</a>
+      </section>
+    </aside>
+  </div>`;
+  renderFeed();
+  loadFeed();
+}
+
+function articleRows() {
+  if(state.feedFilter==='saved')return [...savedNews.values()].sort((a,b)=>b.date.localeCompare(a.date));
+  const items=state.feed?.items || [];
+  return state.feedFilter ? items.filter(i=>i.source===state.feedFilter) : items;
+}
 function renderFeed() {
   const target=main.querySelector('#feed');
   if (!target) return;
-  if (state.feedError) { target.innerHTML='<p class="empty">Updates could not load. Try refreshing the feed.</p>'; return; }
-  const items=state.feed?.items || [];
-  const active = state.feed?.sources.filter(s=>s.lastSuccess).length ?? 0;
-  target.innerHTML = state.feed ? `<p class="muted">${active} of ${state.feed.sources.length} sources have returned articles in this session. Last successful results are kept while the service is running.</p>
-    <ul class="source-list">${state.feed.sources.map(s=>`<li>${escape(s.name)} · ${s.lastSuccess ? (s.checked===s.lastSuccess?'Updated':'Using last results') : s.checked?'Unavailable':'Awaiting first check'}</li>`).join('')}</ul>` +
-    (items.length ? '<div class="feed-list">'+items.map(i=>`<article class="feed-row"><p class="muted">${escape(i.source)} · ${escape(i.date.slice(0,10))}</p>${link(i.url,i.title)}</article>`).join('')+'</div>' :
-      '<p class="empty">No publisher entries are available yet. Refresh after the next source check.</p>') : '<p class="empty">Loading official publisher updates…</p>';
+  const filters=[['','Latest'],...(state.feed?.sources || []).map(s=>[s.name,s.name]),['saved','Saved']];
+  const controls=main.querySelector('.feed-filters');
+  const focused=controls.contains(document.activeElement) ? document.activeElement.dataset.feedFilter : null;
+  controls.innerHTML=filters.map(([value,label])=>`<button type="button" data-feed-filter="${escape(value)}" aria-pressed="${value===state.feedFilter}">${escape(label)}</button>`).join('');
+  if(focused!==null)[...controls.children].find(el=>el.dataset.feedFilter===focused)?.focus({preventScroll:true});
+  const items=articleRows();
+  target.innerHTML=items.length ? items.slice(0,state.feedLimit).map(feedCard).join('') :
+    '<p class="empty">'+(state.feedFilter==='saved'?'Saved articles will appear here.':
+      state.feedError?'Updates could not load. Try reloading.':
+      !state.feed || state.feed.sources.every(s=>!s.checked)?'Checking publisher feeds…':'No articles are available for this selection yet.')+'</p>';
+  main.querySelector('#feed-status').textContent=items.length ? items.length+' updates available' : '';
+  main.querySelector('#more-feed').hidden=items.length<=state.feedLimit;
+  if (state.feed) main.querySelector('#feed-sources').innerHTML=state.feed.sources.map(source=>
+    `<div class="source-line"><span class="source-light${source.lastSuccess?' source-ready':''}" aria-hidden="true"></span><div><strong>${escape(source.name)}</strong><p>${publisherStatus(source)}</p></div></div>`).join('');
 }
-
 async function loadFeed() {
-  try { state.feed=await request('/api/feed'); state.feedError=false; }
-  catch { state.feedError=true; }
-  renderFeed();
+  if (feedRequest) return feedRequest;
+  feedRequest=(async()=>{
+    const reload=main.querySelector('#refresh-feed');
+    if (reload) reload.disabled=true;
+    let changed=false;
+    try {
+      const latest=await request('/api/feed');
+      changed=state.feedError || JSON.stringify(state.feed)!==JSON.stringify(latest);
+      state.feed=latest;
+      state.feedError=false;
+    } catch {
+      changed=!state.feedError;
+      state.feedError=true;
+    }
+    finally { feedRequest=null; }
+    if (reload) reload.disabled=false;
+    if (changed && state.page==='feed') renderFeed();
+  })();
+  return feedRequest;
 }
 
 function route() {
+  globe?.destroy();
+  globe=null;
   const [page,raw] = location.hash.slice(1).split('?');
   const params = new URLSearchParams(raw);
-  state.page = ['programs','funding','updates','saved'].includes(page)?page:'explore';
+  state.page = ['explore','programs','funding','saved'].includes(page)?page:'feed';
   state.country = country(params.get('country'))?.code || '';
   state.query = params.get('q')?.slice(0,120) || '';
   state.field = '';
@@ -183,12 +270,14 @@ function route() {
     if (nav.dataset.nav===state.page) nav.setAttribute('aria-current','page');
     else nav.removeAttribute('aria-current');
   }
+  main.dataset.page=state.page;
   if (state.page==='explore') explore();
-  else if (state.page==='updates') {
-    main.innerHTML=heading('Updates from publishers','Research and university news from the linked publishers. The service checks their RSS feeds every 30 minutes while running.')+'<div class="section-head"><h2>Latest articles</h2><button class="button light" id="refresh-feed">Refresh feed</button></div><div id="feed" aria-live="polite"></div>';
-    renderFeed();
-    loadFeed();
-  } else listPage();
+  else if (state.page==='feed') feedPage();
+  else listPage();
+  updateContext();
+  startGlobe();
+  main.getAnimations().forEach(animation=>animation.cancel());
+  if(motion.matches)main.animate([{opacity:.72,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:270,easing:'ease-out'});
 }
 
 function openChat() {
@@ -233,16 +322,42 @@ async function chat(message) {
 }
 
 document.addEventListener('click',event=>{
-  const action=event.target.closest('button, [data-geo], [data-map]');
+  const action=event.target.closest('button');
   if(!action || !catalog)return;
-  const { chat:launch, prompt, zoom, geo, map:marker, country:code, region, compare, remove, save }=action.dataset;
+  const { chat:launch, prompt, globe:globeAction, country:code, region, compare, remove, save, feedFilter, saveNews }=action.dataset;
   if(launch!==undefined)openChat();
   if(prompt)chat(prompt);
   if(action.id==='close-chat')dialog.close();
   if(action.id==='refresh-feed')loadFeed();
-  if(geo || marker || code) {
-    selectMap(geo || marker || code);
-    if (code) main.querySelector('.map-card').scrollIntoView({block:'nearest'});
+  if(action.id==='more-feed') {
+    const next=state.feedLimit;
+    state.feedLimit+=8;
+    renderFeed();
+    main.querySelectorAll('.feed-story h3 a')[next]?.focus({preventScroll:true});
+  }
+  if(feedFilter!==undefined) {
+    state.feedFilter=feedFilter;
+    state.feedLimit=8;
+    renderFeed();
+  }
+  if(saveNews!==undefined) {
+    const article=articleRows()[Number(saveNews)];
+    if(!article)return;
+    if(savedNews.has(article.url))savedNews.delete(article.url);
+    else {
+      if(savedNews.size>=150){notice('Remove a saved article before adding another.');return;}
+      savedNews.set(article.url,article);
+    }
+    try { localStorage.setItem('globe-esf-articles',JSON.stringify([...savedNews.values()])); }
+    catch { notice('Browser storage is unavailable. Saved articles will last for this session.'); }
+    renderFeed();
+    (main.querySelector(`[data-save-news="${saveNews}"]`) || main.querySelector('[data-feed-filter="saved"]'))?.focus({preventScroll:true});
+  }
+  if(globeAction==='reset')selectMap('');
+  else if(globeAction)globe?.control(globeAction);
+  if(code) {
+    selectMap(code);
+    main.querySelector('.spatial-hero').scrollIntoView({block:'start',behavior:motion.matches?'smooth':'instant'});
   }
   if(region!==undefined){
     state.region=region;
@@ -257,12 +372,6 @@ document.addEventListener('click',event=>{
     destinationCards();
     main.querySelector(`[data-compare="${key}"]`)?.focus({preventScroll:true});
   }
-  if(zoom==='reset')selectMap('');
-  if(zoom==='in'||zoom==='out'){
-    const f=zoom==='in'?.73:1.37;
-    const [x,y,w,h]=state.view;
-    if(w*f>=115 && w*f<=1220)moveMap([x+w*(1-f)/2,y+h*(1-f)/2,w*f,h*f]);
-  }
   if(save){
     if(plans[save])delete plans[save];
     else plans[save]={stage:stages[0],note:''};
@@ -273,16 +382,6 @@ document.addEventListener('click',event=>{
   }
 });
 
-main.addEventListener('keydown',event=>{
-  const marker=event.target.closest('[data-map]');
-  if(marker && ['Enter',' '].includes(event.key)){event.preventDefault();selectMap(marker.dataset.map);}
-  const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
-  if(direction && event.target.closest('.map-stage')){
-    const [x,y,w,h]=state.view;
-    event.preventDefault();
-    moveMap([x+direction[0]*w*.13,y+direction[1]*h*.13,w,h]);
-  }
-});
 main.addEventListener('submit',event=>{
   if(event.target.id!=='study-profile')return;
   event.preventDefault();
@@ -319,11 +418,15 @@ document.querySelector('#global-search').addEventListener('submit',event=>{
 });
 document.querySelector('#chat-form').addEventListener('submit',event=>{event.preventDefault();chat(question.value.trim());});
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
-window.addEventListener('hashchange',()=>{if(catalog){route();if(state.page==='explore'&&state.country)selectMap(state.country);}});
-setInterval(()=>{if(state.page==='updates'&&catalog)loadFeed();},60_000);
+window.addEventListener('hashchange',()=>{
+  if (!catalog) return;
+  route();
+  window.scrollTo({top:0,behavior:'instant'});
+  main.focus({preventScroll:true});
+});
+setInterval(()=>{if(state.page==='feed'&&catalog&&!document.hidden)loadFeed();},30_000);
 try{
-  [catalog,map]=await Promise.all([request('/api/catalog'),request('/api/map')]);
+  catalog=await request('/api/catalog');
   document.querySelector('#chat-mode').textContent=catalog.model==='ai'?'AI with directory sources':'Globe-ESF directory';
   route();
-  if(state.page==='explore'&&state.country)selectMap(state.country);
 }catch(error){main.innerHTML='<p class="empty">'+escape(error.message)+'</p>';}

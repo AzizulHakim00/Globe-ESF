@@ -1,6 +1,6 @@
 # Globe-ESF
 
-Globe-ESF is a study-abroad explorer inspired by Canada-CAD. It provides a world map, destination guides, program and funding search, publisher updates, a browser-local study profile and application shortlist, and a study assistant.
+Globe-ESF is a study-abroad explorer inspired by Canada-CAD. Its home page includes a publisher timeline and an interactive 3D globe. It also provides destination guides, program and funding search, a browser-local study profile and application shortlist, and a study assistant.
 
 ## Run locally
 
@@ -8,9 +8,9 @@ Install Node.js 22+ and run `npm ci`, `npm run check`, and `npm start`. Open htt
 
 ## Coverage and sources
 
-- `catalog.mjs` contains 18 starter destinations, 25 graduate program or departmental listings, and 12 scholarship entries. The world map shows country outlines and highlights the supported destinations. The map uses Natural Earth outlines distributed through [world-atlas](https://github.com/topojson/world-atlas).
+- `catalog.mjs` contains 18 starter destinations, 25 graduate program or departmental listings, and 12 scholarship entries. The globe uses an orthographic projection and Natural Earth outlines distributed through [world-atlas](https://github.com/topojson/world-atlas). It supports drag, touch, pinch zoom, and keyboard rotation. The destination menu also works without the globe. Motion follows the browser's preferences.
 - Program and funding cards point to public university and provider pages. Use those sources for fees, admissions eligibility, application dates, and faculty recruiting. Country guide options include the local currency and links to immigration authorities.
-- The news collector reads the fixed publisher feeds in `server.mjs` at startup and every 30 minutes while the service is running. It deduplicates articles and retains the previous successful result in memory when a source is temporarily unavailable. It does not refresh the program catalogue.
+- The news collector reads the fixed publisher feeds in `server.mjs` at startup and every 30 minutes while the service is running. It deduplicates articles and retains the previous successful result in memory when a source is temporarily unavailable. The Study Feed supports publisher filters and browser-local article bookmarks. It does not refresh the program catalogue.
 - The Study Assistant can search the directory, match scholarship schemes, and draft supervisor outreach. Questions and retrieved public source information may be sent to Groq when configured. The app stores shortlist items, notes, and preferences in the current browser. There are no server-side accounts or shared posts in this release.
 
 ## Hosting
