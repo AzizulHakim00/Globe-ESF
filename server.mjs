@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
 import Parser from 'rss-parser';
@@ -106,9 +107,8 @@ function assistant(message, code) {
 const staticTypes = new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/icons.js',['icons.js','text/javascript']],['/style.css',['style.css','text/css']]]);
 staticTypes.set('/globe.js', ['globe.js', 'text/javascript']);
 const vendor = new Map(['d3-array','d3-geo'].map(name => {
-  const packagePath = require.resolve(name);
-  const root = packagePath.split(/\/(?:src|dist)\//, 1)[0];
-  return ['/vendor/' + name + '.js', root + '/dist/' + name + '.min.js'];
+  const packageRoot = dirname(dirname(require.resolve(name)));
+  return ['/vendor/' + name + '.js', join(packageRoot,'dist',name + '.min.js')];
 }));
 const send = (response, body, status=200) => {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
