@@ -1,0 +1,63 @@
+export const countries = [
+  ['CA','124','Canada','North America','CAD',[-102,55],'https://www.educanada.ca/','https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada.html','Start with the degree route and check campus-specific requirements.'],
+  ['US','840','United States','North America','USD',[-101,38],'https://educationusa.state.gov/','https://studyinthestates.dhs.gov/students','Compare departmental funding and assistantships early.'],
+  ['GB','826','United Kingdom','Europe','GBP',[-4,57],'https://study-uk.britishcouncil.org/','https://www.gov.uk/student-visa','Compare taught and research master’s routes and their funding options.'],
+  ['DE','276','Germany','Europe','EUR',[12,52],'https://www.daad.de/en/studying-in-germany/','https://www.make-it-in-germany.com/en/visa-residence/types/studying','Check the language of instruction and institution-specific tuition.'],
+  ['FR','250','France','Europe','EUR',[1,46],'https://www.campusfrance.org/en','https://france-visas.gouv.fr/en/student','Check Campus France for the application process from your country.'],
+  ['NL','528','Netherlands','Europe','EUR',[6,54],'https://www.studyinnl.org/','https://ind.nl/en/residence-permits/study','Plan for housing alongside your application timeline.'],
+  ['SE','752','Sweden','Europe','SEK',[17,64],'https://studyinsweden.se/','https://www.migrationsverket.se/en/you-want-to-apply/study.html','Check the central admissions calendar and scholarship deadlines.'],
+  ['FI','246','Finland','Europe','EUR',[28,66],'https://www.studyinfinland.fi/','https://migri.fi/en/studying-in-finland','Review tuition waivers and funding on each university’s site.'],
+  ['CH','756','Switzerland','Europe','CHF',[9,45],'https://www.studyinswitzerland.plus/','https://www.ch.ch/en/foreign-nationals-in-switzerland/entry-and-stay-in-switzerland/','Compare fees with local living costs and research opportunities.'],
+  ['IE','372','Ireland','Europe','EUR',[-13,52],'https://www.educationinireland.com/en/','https://www.irishimmigration.ie/coming-to-study-in-ireland/','Check the degree requirements and the university’s funding page.'],
+  ['AU','036','Australia','Oceania','AUD',[135,-25],'https://www.studyaustralia.gov.au/','https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500','Distinguish coursework from graduate research routes when checking funding.'],
+  ['NZ','554','New Zealand','Oceania','NZD',[169,-43],'https://www.studywithnewzealand.govt.nz/','https://www.immigration.govt.nz/study/','Compare postgraduate research options and published fees.'],
+  ['JP','392','Japan','Asia','JPY',[141,38],'https://www.studyinjapan.go.jp/en/','https://www.mofa.go.jp/j_info/visit/visa/long/visa6.html','Look for English-taught graduate tracks and faculty match.'],
+  ['KR','410','South Korea','Asia','KRW',[126,35],'https://www.studyinkorea.go.kr/en/main.do','https://www.visa.go.kr/','Check university-track and embassy-track scholarship instructions.'],
+  ['SG','702','Singapore','Asia','SGD',[104,1],'https://www.moe.gov.sg/post-secondary/overview','https://www.ica.gov.sg/reside/STP','Compare research degrees, coursework fees, and institution-level funding.'],
+  ['HK','344','Hong Kong','Asia','HKD',[115,22],'https://www.studyinhongkong.edu.hk/en/','https://www.immd.gov.hk/eng/services/visas/study.html','Compare research postgraduate options and funding at the university.'],
+  ['ZA','710','South Africa','Africa','ZAR',[25,-29],'https://www.usaf.ac.za/','https://www.dha.gov.za/','Confirm the institution’s international admissions process and fee schedule.'],
+  ['BR','076','Brazil','South America','BRL',[-53,-11],'https://www.gov.br/capes/pt-br','https://www.gov.br/mre/pt-br/assuntos/portal-consular/vistos','Confirm the language of instruction and graduate admissions directly.']
+].map(([code,iso,name,region,currency,point,portal,immigration,note])=>({code,iso,name,region,currency,point,portal,immigration,note}));
+
+export const programs = [
+  ['CA','University of British Columbia','Computer Science MSc','Computer Science','https://www.grad.ubc.ca/prospective-students/graduate-degree-programs/master-of-science-computer-science','https://www.cs.ubc.ca/our-department/people/faculty'],
+  ['CA','University of Waterloo','Electrical and Computer Engineering MASc','Engineering','https://uwaterloo.ca/future-graduate-students/programs/by-faculty/engineering/electrical-and-computer-engineering-master-applied-science','https://uwaterloo.ca/electrical-computer-engineering/people-profiles'],
+  ['CA','McGill University','Computer Science MSc','Computer Science','https://www.mcgill.ca/gradapplicants/program/computer-science-msc','https://www.cs.mcgill.ca/people/faculty/'],
+  ['US','Stanford University','Computer Science MS','Computer Science','https://www.cs.stanford.edu/masters-program-overview','https://www.cs.stanford.edu/people/faculty'],
+  ['US','University of Michigan','Electrical and Computer Engineering MS','Engineering','https://ece.engin.umich.edu/academics/graduate-programs/','https://ece.engin.umich.edu/people/faculty/'],
+  ['GB','University of Oxford','MSc in Advanced Computer Science','Computer Science','https://www.ox.ac.uk/admissions/graduate/courses/msc-advanced-computer-science','https://www.cs.ox.ac.uk/people/faculty.html'],
+  ['GB','Imperial College London','Communications and Signal Processing MSc','Engineering','https://www.imperial.ac.uk/study/courses/postgraduate-taught/communications-signal-processing/'],
+  ['DE','Technical University of Munich','Informatics MSc','Computer Science','https://www2.daad.de/deutschland/studienangebote/international-programmes/en/detail/3607/','https://www.cit.tum.de/cit/forschung/forschungsgruppen/informatik/'],
+  ['DE','RWTH Aachen University','Electrical Engineering, Information Technology and Computer Engineering MSc','Engineering','https://www.rwth-aachen.de/global/show_document.asp?id=aaaaaaaacnzdufy'],
+  ['FR','Université Paris-Saclay','Master in Computer Science','Computer Science','https://www.universite-paris-saclay.fr/en/education/master/computer-science'],
+  ['NL','TU Delft','MSc Computer Science','Computer Science','https://www.tudelft.nl/en/education/programmes/masters/cs/msc-computer-science'],
+  ['SE','KTH Royal Institute of Technology','MSc Machine Learning','Computer Science','https://www.kth.se/en/studies/master/machine-learning'],
+  ['FI','Aalto University','Machine Learning, Data Science and Artificial Intelligence MSc','Computer Science','https://www.aalto.fi/en/study-options/machine-learning-data-science-and-artificial-intelligence-master-of-science-technology'],
+  ['CH','ETH Zurich','MSc Computer Science','Computer Science','https://ethz.ch/en/studies/master/degree-programmes/engineering-sciences/computer-science.html','https://inf.ethz.ch/people/faculty.html'],
+  ['IE','Trinity College Dublin','MSc Computer Science','Computer Science','https://www.tcd.ie/scss/courses/postgraduate/computer-science/'],
+  ['AU','University of Melbourne','Master of Computer Science','Computer Science','https://study.unimelb.edu.au/find/courses/graduate/master-of-computer-science/'],
+  ['AU','University of Melbourne','Master of Public Health','Health','https://study.unimelb.edu.au/find/courses/graduate/master-of-public-health/'],
+  ['NZ','University of Auckland','Master of Engineering','Engineering','https://www.auckland.ac.nz/en/study/study-options/find-a-study-option/master-of-engineering-me.html'],
+  ['JP','University of Tokyo','Graduate School of Information Science and Technology','Computer Science','https://www.i.u-tokyo.ac.jp/edu/entra/index_e.shtml'],
+  ['KR','KAIST','Graduate admissions in engineering and computing','Engineering','https://admission.kaist.ac.kr/intl-graduate/'],
+  ['SG','National University of Singapore','Master of Computing','Computer Science','https://www.comp.nus.edu.sg/programmes/pg/mcs/'],
+  ['SG','Nanyang Technological University','MSc Communications Engineering','Engineering','https://www.ntu.edu.sg/education/graduate-programme/master-of-science-in-communications-engineering'],
+  ['HK','University of Hong Kong','MSc in Computer Science','Computer Science','https://www.cs.hku.hk/programmes/msc-cs'],
+  ['ZA','University of Cape Town','Computer Science postgraduate study','Computer Science','https://old.cs.uct.ac.za/applications'],
+  ['BR','University of São Paulo','Graduate studies in computing','Computer Science','https://www.ime.usp.br/pos-computacao/']
+].map(([country,school,title,field,url,faculty],index)=>({id:'p'+(index+1),country,school,title,field,url,faculty}));
+
+export const funding = [
+  ['EU','Erasmus Mundus Joint Masters','European Union','https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters'],
+  ['DE','DAAD Scholarship Database','DAAD','https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/'],
+  ['GB','Chevening Scholarships','UK Foreign, Commonwealth & Development Office','https://www.chevening.org/scholarships/'],
+  ['CA','EduCanada scholarships','Government of Canada','https://www.educanada.ca/scholarships-bourses/index.aspx?lang=eng'],
+  ['US','Fulbright Foreign Student Program','U.S. Department of State','https://foreign.fulbrightonline.org/'],
+  ['JP','MEXT Scholarships','Study in Japan','https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/'],
+  ['KR','Global Korea Scholarship','Study in Korea','https://www.studyinkorea.go.kr/en/plan/scholarship.do'],
+  ['AU','Research Training Program','Australian Department of Education','https://www.education.gov.au/research-block-grants/research-training-program'],
+  ['SE','Swedish Institute scholarships','Swedish Institute','https://si.se/en/apply/scholarships/'],
+  ['NZ','Manaaki New Zealand Scholarships','New Zealand Government','https://www.nzscholarships.govt.nz/'],
+  ['SG','SINGA research award','A*STAR','https://www.a-star.edu.sg/Scholarships/for-graduate-studies/singapore-international-graduate-award-singa'],
+  ['HK','Hong Kong PhD Fellowship Scheme','Research Grants Council','https://cerg1.ugc.edu.hk/hkpfs/index.html']
+].map(([country,title,provider,url])=>({country,title,provider,url}));
